@@ -1,5 +1,5 @@
 
-name: Build NEXORA AI
+name: NEXORA AI - Build
 
 on:
   workflow_dispatch:
@@ -7,34 +7,59 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build NEXORA AI
     runs-on: ubuntu-latest
 
     steps:
-      - name: Télécharger le code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Installer Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Installer Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Installer les dépendances frontend
+      - name: Install frontend dependencies
         working-directory: frontend
         run: npm install
 
-      - name: Compiler le frontend
+      - name: Build frontend
         working-directory: frontend
         run: npm run build
 
-      - name: Installer les dépendances backend
+      - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
 
-      - name: Vérifier le backend
-        run: python -m compileall backend/app
+      - name: Check backend
+        run: python -m compileall -q backend/app
+
+      - name: Prepare build package
+        run: |
+          mkdir -p release/frontend
+          mkdir -p release/backend
+          cp -r frontend/.next release/frontend/
+          cp -r frontend/app release/frontend/
+          cp frontend/package.json release/frontend/
+          cp -r backend/app release/backend/
+          cp backend/requirements.txt release/backend/
+          cp README.md release/
+
+      - name: Upload NEXORA AI Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-AI-ULTIMATE-BUILD
+          path: release/
+          if-no-files-found: error
+          retention-days: 14
